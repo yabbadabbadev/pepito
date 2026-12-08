@@ -76,7 +76,7 @@
     "msw": "^3.0.8",
     "oxlint": "^1.96.0",
     "playwright": "^1.65.2",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^8.5.3",
