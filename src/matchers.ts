@@ -5,7 +5,10 @@ import {
   requestFailureMessage,
   respondedWithFailureMessage,
 } from './failure-messages'
-import type { ExpectedResponse } from './matcher-types'
+import type {
+  ExpectedResponse,
+  NoUnhandledRequestsOptions,
+} from './matcher-types'
 import { NETWORK_TARGET } from './network'
 import type { RequestSpec } from './request-descriptors'
 import { matchesBody, matchesSpec } from './spec-matching'
@@ -17,6 +20,7 @@ import {
   waitForNetworkIdle,
 } from './traffic-registry'
 import type { ResolvedRequest } from './traffic-registry'
+import { isIgnoredUnhandled } from './unhandled-filter'
 
 // 1s of margin on top of polling every RETRY_INTERVAL_MS: enough for a
 // request fired right after the assert to have time to complete its real
@@ -268,7 +272,10 @@ expect.extend({
     }
   },
 
-  async toHaveNoUnhandledRequests(received: unknown) {
+  async toHaveNoUnhandledRequests(
+    received: unknown,
+    options?: NoUnhandledRequestsOptions,
+  ) {
     // This matcher doesn't describe a request: it hangs off
     // `expect.network()`, the only place that produces the
     // `NETWORK_TARGET` marker. Used on anything else (a `get(...)`
@@ -283,7 +290,9 @@ expect.extend({
     }
 
     const traffic = await snapshotAfterIdle()
-    const unhandledEntries = traffic.filter((entry) => entry.unhandled)
+    const unhandledEntries = traffic.filter(
+      (entry) => entry.unhandled && !isIgnoredUnhandled(entry, options?.ignore),
+    )
 
     return {
       pass: unhandledEntries.length === 0,

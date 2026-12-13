@@ -66,16 +66,21 @@ export function matchesBody(
 }
 
 /**
- * Compares an observed request against a `RequestSpec`: method and path by
- * strict equality; `body` and `searchParams` by subset of top-level keys
- * with deep equality per key, unless `{ exact: true }`, which requires
- * strict equality of the whole object.
+ * Compares an observed request against a `RequestSpec`: method, path, and
+ * (when set on the spec) origin by strict equality; `body` and
+ * `searchParams` by subset of top-level keys with deep equality per key,
+ * unless `{ exact: true }`, which requires strict equality of the whole
+ * object.
  */
 export function matchesSpec(
   observed: ResolvedRequest,
   spec: RequestSpec,
 ): boolean {
-  if (observed.method !== spec.method || observed.path !== spec.path) {
+  if (
+    observed.method !== spec.method ||
+    observed.path !== spec.path ||
+    (spec.origin !== undefined && observed.origin !== spec.origin)
+  ) {
     return false
   }
 

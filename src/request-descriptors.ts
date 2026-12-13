@@ -21,22 +21,30 @@ export interface RequestSpecOptions {
  * traffic. Built with `request()` or one of its shortcuts (`get`, `post`,
  * `put`, `patch`, `del`, `query`); there's no need to build it by hand.
  *
- * Matching ignores `origin`: `get('/api/x')` matches both a same-origin
- * request to `/api/x` and one to `https://other.host/api/x`, if some
- * handler responds there. The traffic registry does keep the `origin` of
- * each request — not used yet, but it leaves room for an assertion by host
- * the day two hosts share the same path.
+ * A relative path (`get('/api/x')`) leaves `origin` unset and matches any
+ * origin — both a same-origin request to `/api/x` and one to
+ * `https://other.host/api/x`. Passing an absolute `http(s)://` URL pins
+ * `origin`, extracts `path` as its `pathname`, and merges any inline query
+ * parameters with `options.searchParams` (`options.searchParams` wins on
+ * key collision).
  */
 export interface RequestSpec extends RequestSpecOptions {
   method: string
+  origin?: string
   path: string
 }
+
+const ABSOLUTE_HTTP_URL = /^https?:\/\//i
 
 /**
  * Escape hatch for any HTTP method, including ones MSW 2.15 doesn't yet
  * expose as its own helper (`QUERY`). The shortcuts (`get`, `post`, …) are
  * `request(fixedMethod, ...)`; for any other method, or to leave the method
  * explicit in the test itself, use this directly.
+ *
+ * Accepts either a pathname (`'/api/products'`) or an absolute `http(s)://`
+ * URL (`'https://api.example.com/products'`). Absolute URLs pin `origin`
+ * and merge any inline query parameters with `options.searchParams`.
  *
  * @example
  * ```ts
@@ -50,7 +58,28 @@ export function request(
   path: string,
   options?: RequestSpecOptions,
 ): RequestSpec {
-  return { method, path, ...options }
+  if (!ABSOLUTE_HTTP_URL.test(path)) {
+    return { method, path, ...options }
+  }
+
+  const parsed = new URL(path)
+  const urlSearchParams = parsed.search
+    ? Object.fromEntries(parsed.searchParams)
+    : undefined
+  const mergedSearchParams =
+    urlSearchParams !== undefined
+      ? { ...urlSearchParams, ...options?.searchParams }
+      : options?.searchParams
+
+  return {
+    method,
+    origin: parsed.origin,
+    path: parsed.pathname,
+    ...options,
+    ...(mergedSearchParams !== undefined
+      ? { searchParams: mergedSearchParams }
+      : {}),
+  }
 }
 
 /**

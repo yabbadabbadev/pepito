@@ -16,9 +16,15 @@ function formatFlags(entry: ResolvedRequest): string {
   return activeFlags.length > 0 ? activeFlags.join('/') : 'no verdict'
 }
 
+function formatEntryTarget(entry: ResolvedRequest): string {
+  const isCrossOrigin =
+    typeof location !== 'undefined' && entry.origin !== location.origin
+  return isCrossOrigin ? `${entry.origin}${entry.path}` : entry.path
+}
+
 function formatTrafficLine(entry: ResolvedRequest): string {
   const status = entry.status ?? '(no response)'
-  return `  ${entry.method} ${entry.path}${formatQuery(entry.searchParams)} → ${status} [${formatFlags(entry)}]`
+  return `  ${entry.method} ${formatEntryTarget(entry)}${formatQuery(entry.searchParams)} → ${status} [${formatFlags(entry)}]`
 }
 
 /** Dumps the observed traffic, one line per entry, to embed in a failure message. */
@@ -29,10 +35,12 @@ export function formatTraffic(traffic: ResolvedRequest[]): string {
 
 // Only what identifies the expected request, not the comparison options
 // (`exact`): that's a mode of matchesSpec, not something one "expected to
-// receive".
+// receive". `origin` is included only when pinned by an absolute URL spec
+// so same-origin diffs stay concise.
 function describeSpec(spec: RequestSpec): Record<string, unknown> {
   return {
     method: spec.method,
+    ...(spec.origin !== undefined ? { origin: spec.origin } : {}),
     path: spec.path,
     searchParams: spec.searchParams,
     body: spec.body,
@@ -66,7 +74,10 @@ export function requestFailureMessage(messageContext: {
   ]
 
   const candidate = traffic.find(
-    (entry) => entry.method === spec.method && entry.path === spec.path,
+    (entry) =>
+      entry.method === spec.method &&
+      entry.path === spec.path &&
+      (spec.origin === undefined || entry.origin === spec.origin),
   )
   if (candidate) {
     const diff = utils.diff(
@@ -137,7 +148,7 @@ export function noUnhandledRequestsFailureMessage(messageContext: {
   const leadLine = isNot
     ? 'Expected to find some request without a handler, but the traffic came in clean'
     : `Unhandled requests:\n${unhandledEntries
-        .map((entry) => `  ${entry.method} ${entry.path}`)
+        .map((entry) => `  ${entry.method} ${formatEntryTarget(entry)}`)
         .join('\n')}`
 
   const sections = [
