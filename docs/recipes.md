@@ -142,6 +142,9 @@ http.get('https://api.example.com/products', () =>
 )
 // or with a wildcard:
 http.get('*/products', () => HttpResponse.json(ProductListMother.catalog()))
+
+// Assert with the full URL to pin the origin, or with '/products' to match any origin:
+await expect(get('https://api.example.com/products')).toHaveBeenRequested()
 ```
 
 `mount({ path })`, by contrast, does require same-origin — a different

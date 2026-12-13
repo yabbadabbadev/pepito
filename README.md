@@ -1,5 +1,7 @@
 # pepito
 
+[![npm version](https://img.shields.io/npm/v/%40yabbadabbadev%2Fpepito?logo=npm&logoColor=white)](https://www.npmjs.com/package/@yabbadabbadev/pepito)
+
 Network test utilities for Vitest browser mode: mount the application with
 `mount` and assert on the traffic observed by MSW with `expect` matchers. It
 doesn't abstract MSW — handlers are still declared with the usual
@@ -10,6 +12,13 @@ matchers to query it.
 
 `vitest` and `msw` are **peerDependencies**: install them if your project
 doesn't already have them.
+
+> **TypeScript compatibility with `msw@^3`:** `msw@^3` declares
+> `typescript >= 5.9.x` as an optional peer dependency, which npm still
+> enforces when TypeScript is already present in your project (producing
+> `npm ERESOLVE` on TypeScript 5.8). If your project is pinned to
+> TypeScript 5.8, either upgrade TypeScript to `>= 5.9` or install
+> `msw@^2.15.0`, which `@yabbadabbadev/pepito` also supports.
 
 ### Core (any framework)
 
@@ -213,9 +222,14 @@ await expect(post('/api/products')).not.toHaveBeenRequested()
 
 `get`, `post`, `put`, `patch`, `del` and `query` describe the expected
 request — all six are shortcuts for `request(method, path)` with the method
-already fixed. For any other method use `request(method, path)` directly:
-it's the escape hatch that covers even the ones MSW 2.15 still doesn't
-expose as a handler helper:
+already fixed. A relative path (`'/api/products'`) matches by pathname
+regardless of origin; an absolute `http(s)://` URL
+(`'https://api.example.com/products'`) matches by both `origin` and
+`pathname`, and parses any inline query parameters (merging them with
+`options.searchParams`, where `options.searchParams` wins on collision).
+For any other method use `request(method, path)` directly: it's the escape
+hatch that covers even the ones MSW 2.15 still doesn't expose as a handler
+helper:
 
 ```ts
 import { del, patch, put, query, request } from '@yabbadabbadev/pepito'
@@ -297,7 +311,25 @@ await expect.network().toHaveNoUnhandledRequests()
 
 `toHaveNoUnhandledRequests` hangs off `expect.network()`, not off a request
 descriptor, because it doesn't describe one specific request but all the
-observed traffic.
+observed traffic. Same-origin Vite/Vitest internal requests (`/@vite/`,
+`/@fs/`, `/@id/`, `/__vitest_test__/`, `/node_modules/`) are excluded by
+default. To allow local static assets or other known unhandled URLs without
+disabling the guardrail, pass `{ ignore }`:
+
+```ts
+await expect.network().toHaveNoUnhandledRequests({
+  ignore: [
+    '/images/',
+    /^https:\/\/fonts\.googleapis\.com\//,
+    (entry) => entry.path.endsWith('.woff2'),
+  ],
+})
+```
+
+String rules match by prefix on `path` (or on `origin + path` when starting
+with `http://` or `https://`), `RegExp` rules test against both `path` and
+`origin + path`, and predicates receive a read-only
+`{ method, origin, path, url }` summary.
 
 ## 5. What the mock responded
 

@@ -163,3 +163,26 @@ test('with no body or searchParams in the spec, neither is checked', () => {
 
   expect(matchesSpec(observed, post('/api/products'))).toBe(true)
 })
+
+test('an absolute URL spec requires the same origin as the observed request', () => {
+  const observed = observedWith({
+    origin: 'https://tiles.openfreemap.org',
+    path: '/styles/positron',
+  })
+
+  expect(
+    matchesSpec(observed, get('https://tiles.openfreemap.org/styles/positron')),
+  ).toBe(true)
+  expect(
+    matchesSpec(observed, get('https://other.example.invalid/styles/positron')),
+  ).toBe(false)
+})
+
+test('a relative path spec matches regardless of observed origin', () => {
+  const observed = observedWith({
+    origin: 'https://tiles.openfreemap.org',
+    path: '/styles/positron',
+  })
+
+  expect(matchesSpec(observed, get('/styles/positron'))).toBe(true)
+})

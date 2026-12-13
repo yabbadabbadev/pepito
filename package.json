@@ -1,6 +1,6 @@
 {
   "name": "@yabbadabbadev/pepito",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Network test utilities for Vitest browser mode: application mounting and matchers over the traffic observed by MSW",
   "type": "module",
   "license": "MIT",
@@ -66,27 +66,27 @@
     "vitest": "^4.0.0 || ^5.0.0"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.4",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/browser": "^5.0.0",
     "@vitest/browser-playwright": "^5.0.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "msw": "^3.0.8",
-    "oxlint": "^1.95.0",
+    "msw": "^3.0.10",
+    "oxlint": "^1.96.0",
     "playwright": "^1.65.2",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^8.5.3",
-    "svelte": "^5.59.2",
+    "svelte": "^5.60.2",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0",
     "vitest-browser-react": "^2.3.0",
     "vitest-browser-svelte": "^3.1.0",
     "vitest-browser-vue": "^3.1.0",
-    "vue": "^3.5.46"
+    "vue": "^3.5.47"
   },
   "msw": {
     "workerDirectory": [
