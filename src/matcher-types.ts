@@ -11,6 +11,34 @@ export interface ExpectedResponse {
   exact?: boolean
 }
 
+/**
+ * Read-only summary of an unhandled request passed to predicate rules in
+ * `toHaveNoUnhandledRequests({ ignore })`. Exposes only routing metadata,
+ * never internal registry state or unresolved body promises.
+ */
+export interface UnhandledRequestSummary {
+  readonly method: string
+  readonly origin: string
+  readonly path: string
+  readonly url: string
+}
+
+/**
+ * Rule matching unhandled requests to ignore in
+ * `toHaveNoUnhandledRequests({ ignore })`:
+ * - `string`: prefix match against `path`, or against `origin + path` when
+ *   the string starts with `http://` or `https://`.
+ * - `RegExp`: matches when it tests true against `path` or `origin + path`.
+ * - function: receives a read-only {@link UnhandledRequestSummary}.
+ */
+export type UnhandledIgnoreRule =
+  string | RegExp | ((entry: UnhandledRequestSummary) => boolean)
+
+/** Options accepted by `expect.network().toHaveNoUnhandledRequests(options)`. */
+export interface NoUnhandledRequestsOptions {
+  ignore?: readonly UnhandledIgnoreRule[]
+}
+
 export interface NetworkMatchers<ReturnType = unknown> {
   /**
    * Checks that the application made a request matching `spec`, by exact
@@ -90,12 +118,21 @@ export interface NetworkMatchers<ReturnType = unknown> {
    * instead of a `get`/`post`/… descriptor; using it on anything else fails
    * with an instruction, not a data verdict.
    *
+   * Same-origin Vite/Vitest internal requests (`/@vite/`, `/@fs/`, `/@id/`,
+   * `/__vitest_test__/`, `/node_modules/`) are excluded by default. Pass
+   * `{ ignore }` to also exclude static assets or known passthrough paths.
+   *
    * @example
    * ```ts
    * await expect.network().toHaveNoUnhandledRequests()
+   * await expect.network().toHaveNoUnhandledRequests({
+   *   ignore: ['/images/', /^https:\/\/fonts\.googleapis\.com\//],
+   * })
    * ```
    */
-  toHaveNoUnhandledRequests(): Promise<ReturnType>
+  toHaveNoUnhandledRequests(
+    options?: NoUnhandledRequestsOptions,
+  ): Promise<ReturnType>
 }
 
 declare module 'vitest' {

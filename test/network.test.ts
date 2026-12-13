@@ -77,3 +77,40 @@ test('network.idle() waits for a slow request to close before resolving', async 
 test('network.idle() with the network already calm resolves without throwing', async () => {
   await network.idle()
 })
+
+test('toHaveNoUnhandledRequests ignores same-origin Vite/Vitest internals by default', async () => {
+  await fetch('/@vite/client')
+  await fetch('/node_modules/vite/dist/client/env.mjs')
+
+  await expect.network().toHaveNoUnhandledRequests()
+})
+
+test('toHaveNoUnhandledRequests({ ignore }) excludes matching paths while still catching others', async () => {
+  await fetch('/images/thumbnails/a.jpeg')
+
+  await expect.network().toHaveNoUnhandledRequests({
+    ignore: ['/images/'],
+  })
+
+  await fetch('/api/forgotten')
+
+  let failure = ''
+  try {
+    await expect.network().toHaveNoUnhandledRequests({
+      ignore: ['/images/'],
+    })
+  } catch (error) {
+    failure = error instanceof Error ? error.message : String(error)
+  }
+  expect(failure).toContain('/api/forgotten')
+  expect(failure).not.toContain('Unhandled requests:\n  GET /images/')
+})
+
+test('toHaveNoUnhandledRequests({ ignore }) accepts RegExp and predicate rules', async () => {
+  await fetch('/assets/logo.svg')
+  await fetch('/static/photo.png')
+
+  await expect.network().toHaveNoUnhandledRequests({
+    ignore: [/^\/assets\//, (entry) => entry.path.endsWith('.png')],
+  })
+})
