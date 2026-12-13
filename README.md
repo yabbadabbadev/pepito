@@ -1,5 +1,7 @@
 # pepito
 
+[![npm version](https://img.shields.io/npm/v/%40yabbadabbadev%2Fpepito?logo=npm&logoColor=white)](https://www.npmjs.com/package/@yabbadabbadev/pepito)
+
 Network test utilities for Vitest browser mode: mount the application with
 `mount` and assert on the traffic observed by MSW with `expect` matchers. It
 doesn't abstract MSW — handlers are still declared with the usual
