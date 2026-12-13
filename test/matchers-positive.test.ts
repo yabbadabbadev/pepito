@@ -1,6 +1,7 @@
+import { http, HttpResponse } from 'msw'
 import { get } from '../src'
 import { stripAnsi } from './ansi'
-import './setup'
+import { worker } from './setup'
 
 test('toHaveBeenRequested finds a request already made', async () => {
   await fetch('/api/products')
@@ -75,4 +76,31 @@ test('the .not.toHaveBeenIntercepted() message carries the negated hint, not the
 
   expect(stripAnsi(failure)).toMatch(/\.not\.toHaveBeenIntercepted\(/)
   expect(failure).toContain('Not expected:')
+})
+
+test('cross-origin full URLs match by origin and pathname, and surface origin in failure messages', async () => {
+  const styleUrl = 'https://tiles.openfreemap.org/styles/positron'
+  worker.use(
+    http.get(styleUrl, () => HttpResponse.json({ version: 8, layers: [] })),
+  )
+
+  await fetch(styleUrl)
+
+  await expect(get(styleUrl)).toHaveBeenRequested()
+  await expect(get(styleUrl)).toHaveBeenIntercepted()
+  await expect(
+    get('https://other.example.invalid/styles/positron'),
+  ).not.toHaveBeenRequested()
+
+  let failure = ''
+  try {
+    await expect(
+      get('https://other.example.invalid/styles/positron'),
+    ).toHaveBeenRequested()
+  } catch (error) {
+    failure = error instanceof Error ? error.message : String(error)
+  }
+
+  expect(failure).toContain('https://other.example.invalid')
+  expect(failure).toContain('https://tiles.openfreemap.org/styles/positron')
 })

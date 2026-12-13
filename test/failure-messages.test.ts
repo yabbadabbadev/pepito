@@ -30,3 +30,30 @@ test('a request still in flight is dumped as "no verdict" and "(no response)"', 
   expect(line).toContain('[no verdict]')
   expect(line).toContain('(no response)')
 })
+
+test('same-origin entries omit the origin while cross-origin entries include it', () => {
+  const sameOrigin: ResolvedRequest = {
+    ...inFlightEntry,
+    origin: location.origin,
+    path: '/api/local',
+    status: 200,
+    matched: true,
+    mocked: true,
+  }
+  const crossOrigin: ResolvedRequest = {
+    ...inFlightEntry,
+    requestId: 'r2',
+    origin: 'https://tiles.openfreemap.org',
+    path: '/styles/positron',
+    status: 200,
+    matched: true,
+    mocked: true,
+  }
+
+  expect(formatTraffic([sameOrigin])).toBe(
+    '  GET /api/local → 200 [matched/mocked]',
+  )
+  expect(formatTraffic([crossOrigin])).toBe(
+    '  GET https://tiles.openfreemap.org/styles/positron → 200 [matched/mocked]',
+  )
+})
