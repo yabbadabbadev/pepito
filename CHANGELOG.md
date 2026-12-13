@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/yabbadabbadev/pepito/compare/v0.3.1...v0.3.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* cross-origin URLs, unhandled request filtering, and msw@3 TS peer docs ([#100](https://github.com/yabbadabbadev/pepito/issues/100)) ([3fa07ae](https://github.com/yabbadabbadev/pepito/commit/3fa07aedf146b126ec87ccdaeb0d4293a2d4414c)), closes [#99](https://github.com/yabbadabbadev/pepito/issues/99)
+
 ## [0.3.1](https://github.com/yabbadabbadev/pepito/compare/v0.3.0...v0.3.1) (2026-11-14)
 
 
