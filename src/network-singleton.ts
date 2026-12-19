@@ -6,10 +6,8 @@ export interface NetworkContext {
   initialHref: string
 }
 
-// Module per test file in browser mode (docs/knowledge/aislamiento-tests.md):
-// this variable doesn't leak between files, so a file that never calls
-// setupNetwork always sees `undefined` here, with no need for an explicit
-// reset.
+// Isolated per test file in Vitest browser mode, so a file that never calls
+// setupNetwork() sees `undefined` without needing an explicit reset.
 let context: NetworkContext | undefined
 
 /** Publishes `setupNetwork()`'s context for `mount` to read; one call per test file. */

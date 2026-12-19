@@ -1,9 +1,7 @@
 /**
- * Traffic entry as it lives in the registry while the test runs: `body` and
- * `responseBody` are promises because they can only be read once (measured
- * — see `.agents/docs/references/measured-foundations.md`) and are stored
- * without awaiting, so as not to block the `request:start` listener that
- * opens them.
+ * Traffic entry stored in the registry while a test runs: `body` and
+ * `responseBody` are stored as unawaited promises because Fetch streams can
+ * only be cloned synchronously inside the event listener.
  */
 export interface ObservedRequest {
   requestId: string
@@ -31,16 +29,12 @@ export interface ResolvedRequest extends Omit<
 
 const traffic = new Map<string, ObservedRequest>()
 
-// A Set of in-flight requestId, not an integer: a close event with no prior
-// request:start (traffic from before a resetTraffic) is simply ignored,
-// instead of leaving a counter stuck negative without anyone noticing.
-// Measured in docs/knowledge/quiescencia-red-msw.md.
+// Set of in-flight requestIds rather than an integer counter: a late close
+// event after resetTraffic() is safely ignored instead of going negative.
 const pending = new Set<string>()
 
 /**
- * Opens a traffic entry with what can only be read at `request:start`
- * (measured — see `.agents/docs/references/measured-foundations.md`) and
- * marks it in flight.
+ * Opens a traffic entry from `request:start` and marks it in flight.
  * `watchNetwork` (msw-events.ts) is the only caller.
  */
 export function recordRequestStart(

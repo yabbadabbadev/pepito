@@ -102,9 +102,8 @@ expect.extend({
 
   async toHaveBeenIntercepted(spec: RequestSpec) {
     // Neither passthrough (matched without mocked) nor the 500 MSW
-    // fabricates in error mode (mocked without matched) count as
-    // intercepted: the handler itself has to have responded. See
-    // docs/knowledge/msw-browser-mode.md.
+    // fabricates in error mode (mocked without matched) counts as
+    // intercepted: the handler itself must have responded.
     const { traffic, pass } = await resolveTraffic(
       spec,
       (entry) => entry.matched && entry.mocked,

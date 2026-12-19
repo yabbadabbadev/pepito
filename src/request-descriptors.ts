@@ -139,14 +139,11 @@ export const del: typeof get = (path, options) =>
   request('DELETE', path, options)
 
 /**
- * Describes an expected `QUERY` request — the method this package's spec
- * introduces, between `GET` and `POST`. The relevant option is usually
- * `searchParams`, not `body`: it's called `searchParams` and not `query` on
- * purpose, because `query` is already the name of this HTTP method in the
- * same API. MSW 2.15 doesn't expose `query` as a handler helper yet — it's
- * declared with `http.all` and filtered by method — but pepito's traffic
- * registry observes it just the same, because it reads `request.method` as
- * a plain string.
+ * Describes an expected `QUERY` request. The relevant option is usually
+ * `searchParams` rather than `body` (named `searchParams` so it does not
+ * collide with this helper). Even when MSW does not expose a dedicated
+ * `http.query` helper, `http.all` handlers are observed normally because
+ * the traffic registry records `request.method` as a plain string.
  */
 export const query: typeof get = (path, options) =>
   request('QUERY', path, options)
