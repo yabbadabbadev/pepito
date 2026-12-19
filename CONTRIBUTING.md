@@ -27,33 +27,23 @@ npm run lint
 npm run format:check
 ```
 
-## Regenerating the package for external consumers
+## Testing a local tarball in a consumer project
 
-`npm run pack:local` builds the tarball that this package's real-world
-consumers vendor to test against what npm would install, not against
-source. Any change under `src/` makes an already-vendored tarball stale, and
-regenerating and re-vendoring it is a manual step done in each consuming
-repo:
+`npm run pack:local` builds a `.tgz` tarball so you can test the exact
+artifact npm will publish:
 
 ```bash
-mkdir -p dist-pack   # npm pack doesn't create it on its own; without this step it fails with ENOENT
+mkdir -p dist-pack   # npm pack requires the destination directory to exist
 npm run pack:local
 ```
 
-Copy the resulting `dist-pack/yabbadabbadev-pepito-0.1.0.tgz` into the
-consuming repo's own vendor directory — for example `../vbmmsw`'s (private)
-`experiments/vendor/` or `../vbmmsw-consumer`'s (private) `vendor/` — and reinstall
-there (`npm i`) so its lockfile picks up the new tarball's integrity hash.
-
-`dist-pack/` is gitignored in THIS repo: the tarball is a local build
-artifact, not something this repo commits. Each consuming repo commits its
-own vendored copy, the same way it would commit any other vendored
-dependency.
+Install the generated `dist-pack/yabbadabbadev-pepito-<version>.tgz` in your
+consumer project (`npm i /path/to/dist-pack/...tgz`). `dist-pack/` is
+gitignored and never committed here.
 
 ## The quality harness
 
-This package is meant to go public, so the bar is that an outside human can
-contribute to it, not just that it compiles. What a PR has to meet:
+Every PR must pass the full quality bar:
 
 - **TDD, and it has to show.** Red, green, refactor, in that order. The PR
   must let the cycle show in the commits — writing the implementation first
@@ -65,7 +55,7 @@ contribute to it, not just that it compiles. What a PR has to meet:
 - **`tsc --noEmit` with no errors**, with `strict`, `noUncheckedIndexedAccess`,
   `noUnusedLocals` and `noUnusedParameters` — they're already enabled in
   `tsconfig.json`, no need to configure them.
-- **ESLint with 0 warnings and Prettier clean**, across the whole repo.
+- **Oxlint with 0 warnings and Prettier clean**, across the whole repo.
 - **The matchers' failure messages are part of the product.** A change to
   `failure-messages.ts` or to the text of a `throw` needs its own test that
   checks the message, just like any other output — it isn't incidental to
@@ -100,15 +90,12 @@ contribute to it, not just that it compiles. What a PR has to meet:
 
 ## Publishing a version
 
-Publishing follows from **merging the release PR**. There is no manual tag
-step and no token: `.github/workflows/release.yml` keeps a release PR open
-on `main` (via `release-please`), and merging it is what creates the tag and
-triggers the publish job in the same workflow file. Authentication is OIDC
-against a trusted publisher registered on npmjs.com — see
-`docs/trusted-publishing.md` for why that replaces a stored credential and
-what npm matches on. This path is proven, not theoretical: `0.1.1` published
-this way on 2026-08-20, provenance attached automatically, verified against
-the registry.
+Publishing happens automatically when a **release PR** is merged. There is
+no manual tag step and no npm token: `.github/workflows/release.yml` runs
+`release-please` to maintain a release PR on `main`, and merging it creates
+the tag and triggers the `publish` job in the same workflow. Authentication
+uses OIDC against a trusted publisher on npmjs.com (see
+[`docs/trusted-publishing.md`](docs/trusted-publishing.md)).
 
 Commits on `main` must follow [Conventional Commits](https://www.conventionalcommits.org/),
 because that's what release-please reads to decide whether a release PR is
@@ -242,26 +229,4 @@ npm login   # now yields a two-hour session, not a stored token
 npm publish
 ```
 
-Delete the checkout afterward — the point of trusted publishing is that
-nothing long-lived is left behind, and a manual publish shouldn't
-reintroduce that.
-
-### Setup for a fresh clone
-
-The repository-level git identity needs setting explicitly, since the
-global git config on a work machine may carry a corporate address that
-shouldn't appear in this repo's commit history:
-
-```bash
-git config --local user.email alex@yabbadabba.dev
-git config --local user.name "Alex Fuentes"
-```
-
-### Post-publication
-
-Reference for when there's a real consumer: in `vbmmsw-consumer` (private), the
-dependency moves from `file:vendor/...` (the vendored tgz) to the published
-registry version (`"@yabbadabbadev/pepito": "^0.1.0"`), and `vendor/` gets
-deleted — it stops being needed once the package resolves from npm. That
-change happens in `vbmmsw-consumer`, not here; it's documented in this repo
-because it's the step that follows this publication.
+Delete the temporary checkout afterward so no credentials remain on disk.

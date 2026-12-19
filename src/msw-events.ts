@@ -7,14 +7,9 @@ import {
   recordUnhandled,
 } from './traffic-registry'
 
-// The only file in the package that touches `worker.events` (spec risk 1:
-// the life-cycle events API is mid-migration — see
-// docs/knowledge/msw-browser-mode.md). If MSW changes that API, it gets
-// fixed here without touching the registry or the matchers.
-//
-// Only five events: `request:end` and `unhandledException` add nothing to
-// the registry (measured, see docs/knowledge/quiescencia-red-msw.md), so
-// they aren't listened to.
+// Sole boundary with `worker.events` so any upstream MSW life-cycle API
+// changes are isolated to this file. Only five events are needed:
+// `request:end` and `unhandledException` do not provide closing verdicts.
 async function readBody(clone: Request | Response): Promise<unknown> {
   try {
     const text = await clone.text()
