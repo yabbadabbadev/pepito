@@ -42,8 +42,10 @@ function describeSpec(spec: RequestSpec): Record<string, unknown> {
     method: spec.method,
     ...(spec.origin !== undefined ? { origin: spec.origin } : {}),
     path: spec.path,
-    searchParams: spec.searchParams,
-    body: spec.body,
+    ...(spec.searchParams !== undefined
+      ? { searchParams: spec.searchParams }
+      : {}),
+    ...(spec.body !== undefined ? { body: spec.body } : {}),
   }
 }
 
@@ -73,18 +75,20 @@ export function requestFailureMessage(messageContext: {
       : `Expected: ${utils.printExpected(describeSpec(spec))}`,
   ]
 
-  const candidate = traffic.find(
-    (entry) =>
-      entry.method === spec.method &&
-      entry.path === spec.path &&
-      (spec.origin === undefined || entry.origin === spec.origin),
-  )
-  if (candidate) {
-    const diff = utils.diff(
-      { searchParams: spec.searchParams, body: spec.body },
-      { searchParams: candidate.searchParams, body: candidate.body },
+  if (!isNot) {
+    const candidate = traffic.find(
+      (entry) =>
+        entry.method === spec.method &&
+        entry.path === spec.path &&
+        (spec.origin === undefined || entry.origin === spec.origin),
     )
-    if (diff) sections.push(diff)
+    if (candidate) {
+      const diff = utils.diff(
+        { searchParams: spec.searchParams, body: spec.body },
+        { searchParams: candidate.searchParams, body: candidate.body },
+      )
+      if (diff) sections.push(diff)
+    }
   }
 
   sections.push(`Observed traffic:\n${formatTraffic(traffic)}`)

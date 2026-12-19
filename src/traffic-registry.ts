@@ -138,42 +138,45 @@ export const RETRY_INTERVAL_MS = 25
 /** Default budget for {@link waitForNetworkIdle} before it throws with a dump of what's pending. */
 export const QUIESCENCE_TIMEOUT_MS = 4000
 
+// Capture real timers at module load time so `vi.useFakeTimers()` in user
+// tests cannot freeze network polling or quiescence waits.
+const nativeSetTimeout = globalThis.setTimeout
+const nativeDateNow = Date.now.bind(Date)
+
+/** Monotonic-safe wall-clock timestamp unaffected by `vi.useFakeTimers()`. */
+export function realNow(): number {
+  return nativeDateNow()
+}
+
+/** Sleeps on the real browser timer, unaffected by `vi.useFakeTimers()`. */
+export function sleepReal(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    nativeSetTimeout(resolve, ms)
+  })
+}
+
 /**
  * Waits for the in-flight request counter to reach zero.
  *
  * Polls instead of reacting to an event because the close of the last
  * request can arrive before any waiting listener gets installed. If the
  * timeout runs out, it throws with a dump of what's pending instead of
- * returning a boolean: an aborted request whose handler never finishes
- * would leave the counter stuck forever, and a meter that cannot measure
- * has to go red with diagnostics, not stay silent.
+ * returning a boolean.
  *
- * A single call isn't enough to know "there's no traffic": a request fired
- * in the same tick as the call hasn't yet crossed the real round trip to
- * the service worker that registers its `request:start`, so this function
- * reads the counter at zero by construction, not by actual absence (see
- * `.agents/docs/references/measured-foundations.md`). Whoever needs to
- * assert an absence or count with precision must go through
- * `snapshotAfterIdle` in `pepito/src/matchers.ts`, which closes that window
- * with a two-observation stability condition; calling this function
- * directly reopens it.
+ * Callers asserting absence or exact counts should use
+ * {@link snapshotAfterIdle}, which applies a two-observation stability check
+ * to narrow the service-worker postMessage blind window.
  *
  * @param timeoutMs - The real budget for this call: what governs when it throws.
- * @param reportedTimeoutMs - The number that appears in the error message if it
- * throws; defaults to the same `timeoutMs`. Exists because `snapshotAfterIdle`
- * splits ONE global budget across several sub-calls (each with whatever is
- * left of the total, never a fresh full one) and needs the final message to
- * talk about that total, not the remaining milliseconds the last sub-call
- * got — otherwise the last lap of the loop could report "did not settle
- * within 1ms" after having waited the entire budget.
+ * @param reportedTimeoutMs - The total budget shown in the timeout error message.
  */
 export async function waitForNetworkIdle(
   timeoutMs: number = QUIESCENCE_TIMEOUT_MS,
   reportedTimeoutMs: number = timeoutMs,
 ): Promise<void> {
-  const deadline = Date.now() + timeoutMs
+  const deadline = realNow() + timeoutMs
   while (pending.size > 0) {
-    if (Date.now() >= deadline) {
+    if (realNow() >= deadline) {
       const dump = [...pending]
         .map((requestId) => {
           const entry = traffic.get(requestId)
@@ -184,6 +187,25 @@ export async function waitForNetworkIdle(
         `the network did not settle within ${reportedTimeoutMs}ms; in flight:\n  ${dump}`,
       )
     }
-    await new Promise((resolve) => setTimeout(resolve, RETRY_INTERVAL_MS))
+    await sleepReal(RETRY_INTERVAL_MS)
+  }
+}
+
+/**
+ * Waits for the network to settle (two consecutive calm observations
+ * separated by a poll interval) under a single shared timeout budget and
+ * returns a snapshot of the accumulated traffic.
+ */
+export async function snapshotAfterIdle(): Promise<ResolvedRequest[]> {
+  const deadline = realNow() + QUIESCENCE_TIMEOUT_MS
+
+  await sleepReal(RETRY_INTERVAL_MS)
+  for (;;) {
+    await waitForNetworkIdle(
+      Math.max(1, deadline - realNow()),
+      QUIESCENCE_TIMEOUT_MS,
+    )
+    await sleepReal(RETRY_INTERVAL_MS)
+    if (inFlightCount() === 0) return snapshotTraffic()
   }
 }

@@ -104,3 +104,39 @@ test('cross-origin full URLs match by origin and pathname, and surface origin in
   expect(failure).toContain('https://other.example.invalid')
   expect(failure).toContain('https://tiles.openfreemap.org/styles/positron')
 })
+
+test('failure message omits undefined searchParams and body from Expected when not set on spec', async () => {
+  await fetch('/api/products')
+
+  let failure = ''
+  try {
+    await expect(get('/api/never-requested')).toHaveBeenRequested()
+  } catch (error) {
+    failure = error instanceof Error ? error.message : String(error)
+  }
+
+  const expectedSection = failure.slice(
+    failure.indexOf('Expected:'),
+    failure.indexOf('Observed traffic:'),
+  )
+  expect(expectedSection).not.toContain('searchParams')
+  expect(expectedSection).not.toContain('body')
+})
+
+test('.not.toHaveBeenRequested() does not show a misleading diff from an earlier non-matching request', async () => {
+  await fetch('/api/products?filter=milk')
+  await fetch('/api/products?filter=bread')
+
+  let failure = ''
+  try {
+    await expect(
+      get('/api/products', { searchParams: { filter: 'bread' } }),
+    ).not.toHaveBeenRequested()
+  } catch (error) {
+    failure = error instanceof Error ? error.message : String(error)
+  }
+
+  expect(failure).toContain('Not expected:')
+  expect(failure).not.toContain('-     "filter": "bread"')
+  expect(failure).not.toContain('+     "filter": "milk"')
+})

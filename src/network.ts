@@ -1,11 +1,5 @@
 import { formatTraffic } from './failure-messages'
-// Cycle with matchers.ts (which imports NETWORK_TARGET from this file,
-// below): safe because both uses live inside function bodies that run
-// deferred, never during module evaluation — `import`/`function` hoisting
-// resolves them at call time. Changing either side to a module-level
-// const-arrow would break the cycle, with one of the two sides seeing
-// `undefined` on load.
-import { snapshotAfterIdle } from './matchers'
+import { snapshotAfterIdle } from './traffic-registry'
 
 /**
  * Opaque marker that `expect.network()` hangs off. It doesn't identify a

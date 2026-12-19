@@ -45,6 +45,23 @@ test('toHaveNoUnhandledRequests outside expect.network() fails with an instructi
   expect(failure).toContain('expect.network()')
 })
 
+test('.not.toHaveNoUnhandledRequests() outside expect.network() also fails with an instruction', async () => {
+  await expect(
+    expect('/api/products').not.toHaveNoUnhandledRequests(),
+  ).rejects.toThrow(/expect\.network\(\)/)
+})
+
+test('matchers and network.idle() do not hang when vi.useFakeTimers() is active', async () => {
+  vi.useFakeTimers()
+  try {
+    await fetch('/api/products')
+    await expect(get('/api/products')).toHaveBeenRequested()
+    await network.idle()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('the .not.toHaveNoUnhandledRequests() message carries the negated hint and says the traffic came in clean', async () => {
   await fetch('/api/products')
 

@@ -86,3 +86,24 @@ test('a mocked response with no real body does not break the registry: responseB
   expect(entry?.status).toBe(204)
   expect(entry?.responseBody).toBeUndefined()
 })
+
+test('plain text request and response bodies are preserved as strings', async () => {
+  worker.use(
+    http.post('/api/text', async ({ request }) => {
+      const text = await request.text()
+      return HttpResponse.text(`echo: ${text}`, { status: 200 })
+    }),
+  )
+
+  await fetch('/api/text', {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: 'hello world',
+  })
+  await waitForNetworkIdle()
+
+  const [entry] = await snapshotTraffic()
+
+  expect(entry?.body).toBe('hello world')
+  expect(entry?.responseBody).toBe('echo: hello world')
+})

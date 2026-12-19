@@ -63,3 +63,32 @@ test('inline query params on an absolute URL work without options.searchParams',
     searchParams: { tag: 'fresh' },
   })
 })
+
+test('inline query params on a relative path are parsed and merged with options.searchParams', () => {
+  expect(get('/api/products?filter=bread')).toEqual({
+    method: 'GET',
+    path: '/api/products',
+    searchParams: { filter: 'bread' },
+  })
+
+  expect(
+    get('/api/products?filter=bread&page=1', {
+      searchParams: { page: '2', sort: 'asc' },
+    }),
+  ).toEqual({
+    method: 'GET',
+    path: '/api/products',
+    searchParams: { filter: 'bread', page: '2', sort: 'asc' },
+  })
+})
+
+test('request normalizes the HTTP method to uppercase', () => {
+  expect(request('get', '/api/products')).toEqual({
+    method: 'GET',
+    path: '/api/products',
+  })
+  expect(request('patch', '/api/products/1')).toEqual({
+    method: 'PATCH',
+    path: '/api/products/1',
+  })
+})
