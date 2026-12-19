@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/yabbadabbadev/pepito/compare/v0.3.2...v0.4.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* Drops Vitest 4 from peerDependencies (^5.0.0) because Vitest 5's module augmentation (Assertion<R, T>) is incompatible with Vitest 4.
+
+### Features
+
+* tighten adapter types, forward renderOptions, and align Vitest 5 peerDependencies ([#116](https://github.com/yabbadabbadev/pepito/issues/116)) ([800dbef](https://github.com/yabbadabbadev/pepito/commit/800dbef332607ed31144d3c1396d6a028f524c95))
+
+
+### Bug Fixes
+
+* harden core matching, non-JSON bodies, fake timers, and failure messages ([#112](https://github.com/yabbadabbadev/pepito/issues/112)) ([0aa6063](https://github.com/yabbadabbadev/pepito/commit/0aa6063a1023478cf13760071ce3d471b11cd1f7))
+
 ## [0.3.2](https://github.com/yabbadabbadev/pepito/compare/v0.3.1...v0.3.2) (2026-12-13)
 
 
