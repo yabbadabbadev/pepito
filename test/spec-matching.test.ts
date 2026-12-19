@@ -186,3 +186,35 @@ test('a relative path spec matches regardless of observed origin', () => {
 
   expect(matchesSpec(observed, get('/styles/positron'))).toBe(true)
 })
+
+test('exact and subset matching require expected keys to actually exist on observed objects', () => {
+  const withKeyA = observedWith({
+    method: 'POST',
+    body: { a: undefined },
+  })
+  const emptyObj = observedWith({
+    method: 'POST',
+    body: {},
+  })
+
+  expect(
+    matchesSpec(
+      withKeyA,
+      post('/api/products', { body: { b: undefined }, exact: true }),
+    ),
+  ).toBe(false)
+  expect(
+    matchesSpec(emptyObj, post('/api/products', { body: { a: undefined } })),
+  ).toBe(false)
+})
+
+test('deep equality treats NaN as equal to NaN', () => {
+  const observed = observedWith({ method: 'POST', body: { score: Number.NaN } })
+
+  expect(
+    matchesSpec(
+      observed,
+      post('/api/products', { body: { score: Number.NaN } }),
+    ),
+  ).toBe(true)
+})

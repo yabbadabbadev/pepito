@@ -2,7 +2,7 @@ import type { RequestSpec } from './request-descriptors'
 import type { ResolvedRequest } from './traffic-registry'
 
 function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true
+  if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return true
   if (
     typeof a !== 'object' ||
     typeof b !== 'object' ||
@@ -17,11 +17,13 @@ function deepEqual(a: unknown, b: unknown): boolean {
   const keysB = Object.keys(b as Record<string, unknown>)
   if (keysA.length !== keysB.length) return false
 
-  return keysA.every((key) =>
-    deepEqual(
-      (a as Record<string, unknown>)[key],
-      (b as Record<string, unknown>)[key],
-    ),
+  return keysA.every(
+    (key) =>
+      Object.hasOwn(b, key) &&
+      deepEqual(
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key],
+      ),
   )
 }
 
@@ -43,8 +45,9 @@ function matchesSubset(
   exact: boolean | undefined,
 ): boolean {
   if (exact) return deepEqual(observed, expected)
-  return Object.keys(expected).every((key) =>
-    deepEqual(observed[key], expected[key]),
+  return Object.keys(expected).every(
+    (key) =>
+      Object.hasOwn(observed, key) && deepEqual(observed[key], expected[key]),
   )
 }
 

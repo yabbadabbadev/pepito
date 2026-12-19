@@ -36,15 +36,29 @@ export interface RequestSpec extends RequestSpecOptions {
 
 const ABSOLUTE_HTTP_URL = /^https?:\/\//i
 
+function mergeSearchParams(
+  parsed: URL,
+  options?: RequestSpecOptions,
+): Record<string, string> | undefined {
+  const urlSearchParams = parsed.search
+    ? Object.fromEntries(parsed.searchParams)
+    : undefined
+  return urlSearchParams !== undefined
+    ? { ...urlSearchParams, ...options?.searchParams }
+    : options?.searchParams
+}
+
 /**
- * Escape hatch for any HTTP method, including ones MSW 2.15 doesn't yet
- * expose as its own helper (`QUERY`). The shortcuts (`get`, `post`, …) are
+ * Escape hatch for any HTTP method, including ones MSW doesn't expose as
+ * its own helper (`QUERY`). The shortcuts (`get`, `post`, …) are
  * `request(fixedMethod, ...)`; for any other method, or to leave the method
  * explicit in the test itself, use this directly.
  *
- * Accepts either a pathname (`'/api/products'`) or an absolute `http(s)://`
- * URL (`'https://api.example.com/products'`). Absolute URLs pin `origin`
- * and merge any inline query parameters with `options.searchParams`.
+ * Accepts either a pathname (`'/api/products'`, optionally with inline
+ * query parameters) or an absolute `http(s)://` URL
+ * (`'https://api.example.com/products'`). Absolute URLs pin `origin`, and
+ * inline query parameters on either form are merged with
+ * `options.searchParams` (`options.searchParams` wins on collision).
  *
  * @example
  * ```ts
@@ -58,21 +72,30 @@ export function request(
   path: string,
   options?: RequestSpecOptions,
 ): RequestSpec {
+  const normalizedMethod = method.toUpperCase()
+
   if (!ABSOLUTE_HTTP_URL.test(path)) {
-    return { method, path, ...options }
+    if (!path.includes('?')) {
+      return { method: normalizedMethod, path, ...options }
+    }
+
+    const parsed = new URL(path, 'http://pepito.local')
+    const mergedSearchParams = mergeSearchParams(parsed, options)
+    return {
+      method: normalizedMethod,
+      path: parsed.pathname,
+      ...options,
+      ...(mergedSearchParams !== undefined
+        ? { searchParams: mergedSearchParams }
+        : {}),
+    }
   }
 
   const parsed = new URL(path)
-  const urlSearchParams = parsed.search
-    ? Object.fromEntries(parsed.searchParams)
-    : undefined
-  const mergedSearchParams =
-    urlSearchParams !== undefined
-      ? { ...urlSearchParams, ...options?.searchParams }
-      : options?.searchParams
+  const mergedSearchParams = mergeSearchParams(parsed, options)
 
   return {
-    method,
+    method: normalizedMethod,
     origin: parsed.origin,
     path: parsed.pathname,
     ...options,
