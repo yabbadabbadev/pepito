@@ -111,13 +111,13 @@ export function mount<TComponent>(
 
 `mountCore` applies `pushState` for routing and registers test-specific
 MSW handlers before calling your `render` function. Its return type is
-generic: it infers the full typed result from whatever your `render`
-returns.
+generic and infers the full result type from your `render`.
+
+### Configuring `setupNetwork`
 
 `setupNetwork`'s second argument passes straight through to
-`worker.start()`, with no wrapper of its own — for example, to make a
-request with no handler fail the test instead of just warning on the
-console:
+`worker.start()`, with no wrapper of its own. For example, to fail tests on
+unhandled requests instead of logging a console warning:
 
 ```ts
 // vitest.setup.ts
@@ -127,24 +127,24 @@ import { handlers } from './handlers'
 setupNetwork(handlers, { onUnhandledFrame: 'error' })
 ```
 
-`onUnhandledFrame` is the msw 3 name; on msw 2 the same option is
+`onUnhandledFrame` is the MSW 3 option name; on MSW 2, use
 `onUnhandledRequest`.
 
-Importing anything from `pepito` — even just `setupNetwork` — already
-brings the network matchers along as `expect` types: there's no separate
-type registration. If your test `tsconfig` doesn't include the setup
-file, `tsc` won't see the augmentation and
-`expect(...).toHaveBeenRequested()` will raise `TS2339` even though the
-test passes at runtime.
+Importing anything from `@yabbadabbadev/pepito` — even just `setupNetwork` —
+registers the matcher types on `expect` automatically. Make sure your test
+`tsconfig` includes the setup file; otherwise `tsc` will report `TS2339` on
+`expect(...).toHaveBeenRequested()` even when tests pass at runtime.
 
 ## 2. Mount the application
 
-`mount` (from `@yabbadabbadev/pepito/react`) mounts with
-`vitest-browser-react` and returns its `screen` unwrapped. It requires
-`setupNetwork` to have run first (section 1), **even for a test with no
-network**: the coupling is deliberate — `mount` also installs URL and
-storage cleanup between tests, not just the network — and if it's missing,
-it fails immediately with a fix instruction.
+`mount` (exported from `@yabbadabbadev/pepito/react`, `/vue`, and `/svelte`)
+wraps the corresponding `vitest-browser-*` `render` and returns its result
+unwrapped.
+
+`setupNetwork` must run before `mount`, **even in tests with no network
+calls**. That coupling is deliberate: `setupNetwork` also installs URL and
+storage cleanup between tests. If it is missing, `mount` fails immediately
+with a setup error.
 
 ```tsx
 import { http, HttpResponse } from 'msw'
@@ -168,16 +168,18 @@ test('the catalog page renders the URL filter', async () => {
 })
 ```
 
-`path` is a **complete** same-origin URI starting with `/` — query and hash
-included — because your application's router (`BrowserRouter` or whichever)
-reads it from the document's real URL, not from a `MemoryRouter`. A
-different origin isn't a valid `path`: it's mocked in the `handlers`, not in
-the mount — see section 7.
+- `path` must be a same-origin URI starting with `/` (query and hash
+  included). Your router reads it from the document's real URL instead of a
+  `MemoryRouter`. Cross-origin requests belong in MSW handlers, not in
+  `path` — see section 7.
+- `network` registers test-specific MSW handlers via `worker.use()` before
+  rendering, overriding suite handlers for matching routes. `setupNetwork()`
+  resets them in `afterEach`.
+- `renderOptions` forwards framework-specific options (such as `wrapper` in
+  React or `props` in Vue and Svelte) to the underlying `vitest-browser-*`
+  `render` call. Svelte also accepts `setupOptions`.
 
-`network` are this test's own MSW handlers: they're installed with
-`worker.use()` before render, so they win over the suite's for the same
-route, and `setupNetwork()` undoes them afterwards in its `afterEach`.
-Neither option is required — `mount(<App />)` on its own just mounts:
+All options are optional — `mount(<App />)` works on its own:
 
 ```tsx
 import { mount } from '@yabbadabbadev/pepito/react'
@@ -396,14 +398,15 @@ Observed traffic:
 (real output, captured without color; in your terminal `- Expected`/`+
 Received` arrive in green and red)
 
-To look at the traffic without anything failing, in the middle of a test
-you're debugging:
+To inspect traffic mid-test without failing an assertion, or to wait for
+in-flight requests to settle (for example, before a screenshot):
 
 ```ts
 import { network } from '@yabbadabbadev/pepito'
 
 await fetch('/api/products')
-await network.log() // dumps method, path, body and status to the console
+await network.log() // prints method, path, status and flags to console.log
+await network.idle() // waits until in-flight requests settle
 ```
 
 If a failure message doesn't explain what you expected, that's a matcher
