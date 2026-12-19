@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { get, network } from '../src'
 import { stripAnsi } from './ansi'
+import { expectFailure } from './expect-failure'
 import { ProductListMother } from './mothers/product-list-mother'
 import { worker } from './setup'
 
@@ -13,12 +14,9 @@ test('a clean suite has no requests without a handler', async () => {
 test('a request without a handler trips the guardrail with its path', async () => {
   await fetch('/api/forgotten')
 
-  let failure = ''
-  try {
-    await expect.network().toHaveNoUnhandledRequests()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+  const failure = await expectFailure(() =>
+    expect.network().toHaveNoUnhandledRequests(),
+  )
   expect(failure).toContain('Unhandled requests:')
   expect(failure).toContain('/api/forgotten')
 })
@@ -29,26 +27,33 @@ test('deliberate passthrough does NOT count as unhandled', async () => {
   await expect.network().toHaveNoUnhandledRequests()
 })
 
-test('network.log() dumps the traffic without throwing', async () => {
-  await fetch('/api/products')
+test('network.log() prints the formatted traffic to console.log', async () => {
+  const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+  try {
+    await fetch('/api/products')
 
-  await network.log()
+    await network.log()
+
+    expect(spy).toHaveBeenCalledWith(
+      expect.stringContaining('GET /api/products → 200 [matched/mocked]'),
+    )
+  } finally {
+    spy.mockRestore()
+  }
 })
 
 test('toHaveNoUnhandledRequests outside expect.network() fails with an instruction', async () => {
-  let failure = ''
-  try {
-    await expect('/api/products').toHaveNoUnhandledRequests()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+  const failure = await expectFailure(() =>
+    expect('/api/products').toHaveNoUnhandledRequests(),
+  )
   expect(failure).toContain('expect.network()')
 })
 
 test('.not.toHaveNoUnhandledRequests() outside expect.network() also fails with an instruction', async () => {
-  await expect(
+  const failure = await expectFailure(() =>
     expect('/api/products').not.toHaveNoUnhandledRequests(),
-  ).rejects.toThrow(/expect\.network\(\)/)
+  )
+  expect(failure).toContain('expect.network()')
 })
 
 test('matchers and network.idle() do not hang when vi.useFakeTimers() is active', async () => {
@@ -65,12 +70,9 @@ test('matchers and network.idle() do not hang when vi.useFakeTimers() is active'
 test('the .not.toHaveNoUnhandledRequests() message carries the negated hint and says the traffic came in clean', async () => {
   await fetch('/api/products')
 
-  let failure = ''
-  try {
-    await expect.network().not.toHaveNoUnhandledRequests()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+  const failure = await expectFailure(() =>
+    expect.network().not.toHaveNoUnhandledRequests(),
+  )
 
   expect(stripAnsi(failure)).toMatch(/\.not\.toHaveNoUnhandledRequests\(/)
   expect(failure).toContain('the traffic came in clean')
@@ -111,14 +113,11 @@ test('toHaveNoUnhandledRequests({ ignore }) excludes matching paths while still 
 
   await fetch('/api/forgotten')
 
-  let failure = ''
-  try {
-    await expect.network().toHaveNoUnhandledRequests({
+  const failure = await expectFailure(() =>
+    expect.network().toHaveNoUnhandledRequests({
       ignore: ['/images/'],
-    })
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+    }),
+  )
   expect(failure).toContain('/api/forgotten')
   expect(failure).not.toContain('Unhandled requests:\n  GET /images/')
 })

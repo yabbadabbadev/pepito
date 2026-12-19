@@ -67,15 +67,17 @@ Use the npm scripts, not bare `npx`. Exception: one-off installs
 - `src/traffic-registry.ts` is pure state: entries keyed by `requestId`,
   bodies stored as promises resolved only at assertion time, in-flight
   tracking as a Set, `waitForNetworkIdle` with a hard timeout that throws
-  with a dump of what's pending.
+  with a dump of what's pending, and `snapshotAfterIdle` (two-observation
+  stability check over real timers unaffected by `vi.useFakeTimers()`).
 - Matchers share ONE decision point between retry (positive) and
   wait-for-calm (negated/counts) — `snapshotAfterIdle` closes the measured
   blind window; never call `waitForNetworkIdle` raw.
 - Failure messages are product: composed only in `failure-messages.ts`, built
   on `this.utils` (matcherHint/diff — ANSI survives from browser to
   terminal, measured), pinned by tests.
-- Type augmentation targets `@vitest/expect`, not `'vitest'` (measured: the
-  `'vitest'` form compiles but silently fails to merge here).
+- Type augmentation targets `'vitest'` (`interface Assertion<R, T>`, Vitest 5).
+  Historically targeted `@vitest/expect` on Vitest 4; see
+  `.agents/docs/references/measured-foundations.md` §9.
 - Import side effects register the matchers — never add `sideEffects: false`.
 
 ## Workflow

@@ -40,7 +40,7 @@ mkdir -p dist-pack   # npm pack doesn't create it on its own; without this step 
 npm run pack:local
 ```
 
-Copy the resulting `dist-pack/yabbadabbadev-pepito-0.1.0.tgz` into the
+Copy the resulting `dist-pack/yabbadabbadev-pepito-<version>.tgz` into the
 consuming repo's own vendor directory — for example `../vbmmsw`'s (private)
 `experiments/vendor/` or `../vbmmsw-consumer`'s (private) `vendor/` — and reinstall
 there (`npm i`) so its lockfile picks up the new tarball's integrity hash.
@@ -65,7 +65,7 @@ contribute to it, not just that it compiles. What a PR has to meet:
 - **`tsc --noEmit` with no errors**, with `strict`, `noUncheckedIndexedAccess`,
   `noUnusedLocals` and `noUnusedParameters` — they're already enabled in
   `tsconfig.json`, no need to configure them.
-- **ESLint with 0 warnings and Prettier clean**, across the whole repo.
+- **Oxlint with 0 warnings and Prettier clean**, across the whole repo.
 - **The matchers' failure messages are part of the product.** A change to
   `failure-messages.ts` or to the text of a `throw` needs its own test that
   checks the message, just like any other output — it isn't incidental to

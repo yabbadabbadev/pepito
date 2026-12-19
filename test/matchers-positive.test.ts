@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { get } from '../src'
 import { stripAnsi } from './ansi'
+import { expectFailure } from './expect-failure'
 import { worker } from './setup'
 
 test('toHaveBeenRequested finds a request already made', async () => {
@@ -20,26 +21,20 @@ test('ACCEPTANCE CRITERION: passthrough satisfies toHaveBeenRequested but NOT to
 
   await expect(get('/api/passthrough')).toHaveBeenRequested()
 
-  let failure = ''
-  try {
-    await expect(get('/api/passthrough')).toHaveBeenIntercepted()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+  const failure = await expectFailure(() =>
+    expect(get('/api/passthrough')).toHaveBeenIntercepted(),
+  )
   expect(failure).toContain('toHaveBeenIntercepted')
 })
 
 test('the failure message carries the observed traffic, color and diff', async () => {
   await fetch('/api/products?filter=bread')
 
-  let failure = ''
-  try {
-    await expect(
+  const failure = await expectFailure(() =>
+    expect(
       get('/api/products', { searchParams: { filter: 'chocolate' } }),
-    ).toHaveBeenRequested()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+    ).toHaveBeenRequested(),
+  )
 
   expect(failure).toContain('/api/products') // the traffic dump
   expect(failure).toContain(`${String.fromCharCode(27)}[`) // ANSI, measured in a spike
@@ -51,12 +46,9 @@ test('the failure message carries the observed traffic, color and diff', async (
 test('with no request to the same method and route, the message does not look for a diff that does not exist', async () => {
   await fetch('/api/products') // real traffic, but for a different route
 
-  let failure = ''
-  try {
-    await expect(get('/api/never-requested')).toHaveBeenRequested()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+  const failure = await expectFailure(() =>
+    expect(get('/api/never-requested')).toHaveBeenRequested(),
+  )
 
   expect(failure).toContain('Expected: ') // the positive label
   expect(failure).toContain('/api/never-requested') // what was expected, in the hint
@@ -67,12 +59,9 @@ test('with no request to the same method and route, the message does not look fo
 test('the .not.toHaveBeenIntercepted() message carries the negated hint, not the positive one', async () => {
   await fetch('/api/products')
 
-  let failure = ''
-  try {
-    await expect(get('/api/products')).not.toHaveBeenIntercepted()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+  const failure = await expectFailure(() =>
+    expect(get('/api/products')).not.toHaveBeenIntercepted(),
+  )
 
   expect(stripAnsi(failure)).toMatch(/\.not\.toHaveBeenIntercepted\(/)
   expect(failure).toContain('Not expected:')
@@ -92,14 +81,11 @@ test('cross-origin full URLs match by origin and pathname, and surface origin in
     get('https://other.example.invalid/styles/positron'),
   ).not.toHaveBeenRequested()
 
-  let failure = ''
-  try {
-    await expect(
+  const failure = await expectFailure(() =>
+    expect(
       get('https://other.example.invalid/styles/positron'),
-    ).toHaveBeenRequested()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+    ).toHaveBeenRequested(),
+  )
 
   expect(failure).toContain('https://other.example.invalid')
   expect(failure).toContain('https://tiles.openfreemap.org/styles/positron')
@@ -108,12 +94,9 @@ test('cross-origin full URLs match by origin and pathname, and surface origin in
 test('failure message omits undefined searchParams and body from Expected when not set on spec', async () => {
   await fetch('/api/products')
 
-  let failure = ''
-  try {
-    await expect(get('/api/never-requested')).toHaveBeenRequested()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+  const failure = await expectFailure(() =>
+    expect(get('/api/never-requested')).toHaveBeenRequested(),
+  )
 
   const expectedSection = failure.slice(
     failure.indexOf('Expected:'),
@@ -127,14 +110,11 @@ test('.not.toHaveBeenRequested() does not show a misleading diff from an earlier
   await fetch('/api/products?filter=milk')
   await fetch('/api/products?filter=bread')
 
-  let failure = ''
-  try {
-    await expect(
+  const failure = await expectFailure(() =>
+    expect(
       get('/api/products', { searchParams: { filter: 'bread' } }),
-    ).not.toHaveBeenRequested()
-  } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
-  }
+    ).not.toHaveBeenRequested(),
+  )
 
   expect(failure).toContain('Not expected:')
   expect(failure).not.toContain('-     "filter": "bread"')

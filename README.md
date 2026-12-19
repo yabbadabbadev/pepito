@@ -99,13 +99,13 @@ Solid, …), build your own adapter with `mountCore`:
 
 ```ts
 import { render } from 'vitest-browser-lit'
-import { mountCore } from '@yabbadabbadev/pepito'
+import { mountCore, type MountOptions } from '@yabbadabbadev/pepito'
 
-export function mount(
-  component: unknown,
-  options?: Parameters<typeof mountCore>[2],
+export function mount<TComponent>(
+  component: TComponent,
+  options?: MountOptions,
 ) {
-  return mountCore(component, (c) => render(c as any), options)
+  return mountCore(component, (c) => render(c), options)
 }
 ```
 
@@ -222,14 +222,12 @@ await expect(post('/api/products')).not.toHaveBeenRequested()
 
 `get`, `post`, `put`, `patch`, `del` and `query` describe the expected
 request — all six are shortcuts for `request(method, path)` with the method
-already fixed. A relative path (`'/api/products'`) matches by pathname
-regardless of origin; an absolute `http(s)://` URL
-(`'https://api.example.com/products'`) matches by both `origin` and
-`pathname`, and parses any inline query parameters (merging them with
-`options.searchParams`, where `options.searchParams` wins on collision).
-For any other method use `request(method, path)` directly: it's the escape
-hatch that covers even the ones MSW 2.15 still doesn't expose as a handler
-helper:
+already fixed (and `request()` normalizes methods to uppercase). A relative
+path (`'/api/products'`) matches by pathname regardless of origin; an
+absolute `http(s)://` URL (`'https://api.example.com/products'`) matches by
+both `origin` and `pathname`. Inline query parameters on either form are
+parsed and merged with `options.searchParams` (`options.searchParams` wins
+on collision). For any other method use `request(method, path)` directly:
 
 ```ts
 import { del, patch, put, query, request } from '@yabbadabbadev/pepito'
@@ -373,7 +371,6 @@ dependencies):
 expect(received).toHaveBeenRequested(expected)
 
 Expected: Object {
-  "body": undefined,
   "method": "GET",
   "path": "/api/products",
   "searchParams": Object {

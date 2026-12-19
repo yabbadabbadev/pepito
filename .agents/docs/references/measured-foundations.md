@@ -330,11 +330,14 @@ configuration (a real package with `peerDependencies: { vitest: ... }` plus
 spike does not have — but it was **not** isolated as the single cause, only
 the alternatives above were explicitly ruled out.
 
-So `src/matcher-types.ts` declares `module '@vitest/expect'`, and still
-extends `Assertion` (never `Matchers`, per the already-known TS2428). If a
-type test stops seeing a pepito matcher after a Vitest upgrade, this is the
-first place to look: confirm in `node_modules/vitest/dist/chunks/*.d.ts`
-which module the new version augments.
+So on Vitest 4, `src/matcher-types.ts` declared `module '@vitest/expect'`.
+**Vitest 5 update:** Vitest 5 consolidated `Assertion<R, T>` directly under
+`'vitest'` with two type parameters (`Assertion<R extends void | Promise<void> = void, T = unknown>`),
+so `src/matcher-types.ts` now augments `declare module 'vitest'` and
+`peerDependencies` targets `vitest@^5.0.0`. If a type test stops seeing a
+pepito matcher after a Vitest upgrade, this is the first place to look:
+confirm in `node_modules/vitest/dist/chunks/*.d.ts` which module and type
+parameters the new version uses.
 
 ## 10. ANSI colour survives from the browser to the terminal
 

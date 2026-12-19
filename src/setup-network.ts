@@ -11,23 +11,19 @@ import { clearOriginStorage } from './storage-cleanup'
 import { resetTraffic } from './traffic-registry'
 
 /**
- * Starts the MSW worker and hooks up the traffic registry, leaving the
- * between-test cleanup installed in `afterEach`: registry, hot handlers,
- * document URL and origin storage all return to their pre-test state
- * (measured — see `.agents/docs/references/measured-foundations.md`).
+ * Starts the MSW worker, hooks up the traffic registry, and registers
+ * between-test cleanup in `afterEach`: traffic registry, test-specific
+ * handlers, document URL, and origin storage (`localStorage`,
+ * `sessionStorage`, and root cookies) are reset after every test.
  *
- * Called once per test file, typically from a `setupFiles` entry in
- * `vitest.config`, never from inside a test.
+ * Call once per test file (typically from a `setupFiles` entry in
+ * `vitest.config`), never inside an individual test.
  *
- * Known cleanup limit: a cookie set with an explicit `path` other than `/`
- * (or with `domain`) can't be enumerated from `document.cookie`, so it
- * survives between tests — see `clearOriginStorage` in storage-cleanup.ts.
- * A cookie without an explicit `path` does get cleared, including one set
- * while `mount` was simulating being on a nested route (measured — see
- * `.agents/docs/references/measured-foundations.md`).
+ * Known limit: cookies set with an explicit non-root `path` or `domain`
+ * cannot be enumerated via `document.cookie` and survive between tests.
  *
- * @param handlers - Initial MSW handlers, the same ones `setupWorker` would take.
- * @param startOptions - Passed through to `worker.start()` as-is; no wrapper of its own.
+ * @param handlers - Initial MSW handlers, same as `setupWorker`.
+ * @param startOptions - Passed straight through to `worker.start()`.
  * @returns The MSW `SetupWorker`, so individual tests can call `worker.use()`.
  *
  * @example
@@ -46,8 +42,7 @@ export function setupNetwork(
 ): SetupWorker {
   const worker = setupWorker(...handlers)
 
-  // The registry is hooked up BEFORE start(): start is the earliest point
-  // that can generate traffic.
+  // Hook up listeners before start(), the earliest point that can emit traffic.
   watchNetwork(worker.events)
   registerNetworkContext({ worker, initialHref: location.href })
 
@@ -58,10 +53,7 @@ export function setupNetwork(
   afterEach(() => {
     resetTraffic()
     worker.resetHandlers()
-    // clearOriginStorage() goes BEFORE restoring the URL, not after:
-    // defensive ordering per RFC 6265, with no observable effect measured
-    // in this harness — see the TSDoc on clearOriginStorage in
-    // storage-cleanup.ts.
+    // Defensive RFC 6265 ordering: clear cookies before restoring the URL.
     clearOriginStorage()
     history.replaceState(
       {},
