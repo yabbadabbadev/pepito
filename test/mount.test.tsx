@@ -62,3 +62,16 @@ test('a protocol-relative path passes the "/" prefix but is not same-origin', as
     mount(<RoutedApp />, { path: '/\\evil.com/products' }),
   ).rejects.toThrow(/same-origin.*starts with '\/'/s)
 })
+
+test('forwards renderOptions to vitest-browser-react render', async () => {
+  const screen = await mount(<RoutedApp />, {
+    renderOptions: {
+      wrapper: ({ children }) => (
+        <section data-testid="shell">{children}</section>
+      ),
+    },
+  })
+
+  await expect.element(screen.getByTestId('shell')).toBeVisible()
+  await expect.element(screen.getByText('Home page')).toBeVisible()
+})

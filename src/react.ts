@@ -1,23 +1,27 @@
-import type { ReactElement } from 'react'
-import { render, type RenderResult } from 'vitest-browser-react'
+import type { ReactNode } from 'react'
+import {
+  render,
+  type RenderOptions,
+  type RenderResult,
+} from 'vitest-browser-react'
 import { mountCore } from './mount-core'
 import type { MountOptions } from './mount-core'
 
+/** Options for React {@link mount}, including `vitest-browser-react` render options. */
+export interface ReactMountOptions extends MountOptions {
+  /** Forwarded to `vitest-browser-react`'s `render(ui, renderOptions)`. */
+  renderOptions?: RenderOptions
+}
+
 /**
- * Mounts a React element with `vitest-browser-react`, optionally on a real
+ * Mounts a React node with `vitest-browser-react`, optionally on a real
  * document route and with test-specific MSW handlers.
  *
- * `path`, if given, has to be a same-origin URI starting with `/`: it's
- * applied with `history.pushState` BEFORE render because the application's
- * `BrowserRouter` reads the URL on mount and only listens to `popstate`
- * afterwards. The URI can carry query and hash: they flow through the router
- * the same as the path. `setupNetwork()` restores the original URL in its
- * `afterEach`, so every test starts from the same route regardless of what
- * the previous one mounted.
+ * `path`, if given, must be a same-origin URI starting with `/`; it is
+ * applied via `history.pushState` before render so the router reads it on
+ * mount, and `setupNetwork()` restores the original URL in `afterEach`.
  *
- * `network`, if given, is registered with `worker.use()` before render: its
- * handlers take priority over the suite's for this request, with the same
- * resolution rules as MSW.
+ * `network`, if given, is registered with `worker.use()` before render.
  *
  * @example
  * ```tsx
@@ -28,8 +32,8 @@ import type { MountOptions } from './mount-core'
  * ```
  */
 export async function mount(
-  ui: ReactElement,
-  options?: MountOptions,
+  ui: ReactNode,
+  options?: ReactMountOptions,
 ): Promise<RenderResult> {
-  return mountCore(ui, (c) => render(c as ReactElement), options)
+  return mountCore(ui, (c) => render(c, options?.renderOptions), options)
 }

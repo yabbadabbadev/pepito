@@ -110,6 +110,22 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Verify package exports exist in dist
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = require("./package.json");
+            for (const [subpath, target] of Object.entries(pkg.exports)) {
+              for (const [kind, relPath] of Object.entries(target)) {
+                if (!fs.existsSync(relPath)) {
+                  console.error(`Missing ${kind} export for "${subpath}": ${relPath}`);
+                  process.exit(1);
+                }
+              }
+            }
+            console.log("All package exports verified in dist/");
+          '
+
       - name: Tests with coverage (90/90 threshold enforced in config)
         run: npm run coverage
 
