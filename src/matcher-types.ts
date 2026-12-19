@@ -139,8 +139,8 @@ declare module 'vitest' {
   interface Assertion<
     R extends void | Promise<void> = void,
     T = unknown,
-  > extends NetworkMatchers<T> {}
-  interface AsymmetricMatchersContaining extends NetworkMatchers {}
+  > extends NetworkMatchers<void> {}
+  interface AsymmetricMatchersContaining extends NetworkMatchers<void> {}
   interface ExpectStatic {
     /**
      * Entry point for assertions over the network as a whole, not over a

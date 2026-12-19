@@ -48,11 +48,11 @@ function isSameOriginPath(path: string): boolean {
  * const screen = await mountCore(MyComponent, (c) => render(c as any))
  * ```
  */
-export async function mountCore<T extends MountResult>(
-  component: unknown,
-  render: (component: unknown) => T | Promise<T>,
+export async function mountCore<TComponent, TResult extends MountResult>(
+  component: TComponent,
+  render: (component: TComponent) => TResult | Promise<TResult>,
   options: MountOptions = {},
-): Promise<T> {
+): Promise<TResult> {
   const { worker } = requireNetworkContext('mountCore')
   const { path, network: testHandlers } = options
 

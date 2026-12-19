@@ -9,6 +9,16 @@ test('svelte mount renders the component', async () => {
   await expect.element(screen.getByText('Hello from Svelte')).toBeVisible()
 })
 
+test('svelte mount forwards renderOptions and path', async () => {
+  const screen = await mount(HelloWorld, {
+    path: '/svelte-route',
+    renderOptions: { props: { name: 'Pepito' } },
+  })
+
+  expect(location.pathname).toBe('/svelte-route')
+  await expect.element(screen.getByText('Hello from Pepito')).toBeVisible()
+})
+
 test('svelte mount with network handlers', async () => {
   const screen = await mount(HelloWorld, {
     network: [http.get('/api/data', () => HttpResponse.json({ ok: true }))],
