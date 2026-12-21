@@ -101,7 +101,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "msw": "^3.0.11",
     "oxlint": "^1.97.0",
-    "playwright": "^1.66.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
