@@ -99,20 +99,20 @@
     "@vitest/browser": "^5.0.0",
     "@vitest/browser-playwright": "^5.0.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "msw": "^3.0.11",
-    "oxlint": "^1.97.0",
-    "playwright": "^1.66.0",
+    "msw": "^3.0.12",
+    "oxlint": "^1.98.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router": "^8.5.4",
-    "svelte": "^5.60.2",
+    "react-router": "^8.5.5",
+    "svelte": "^5.61.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0",
     "vitest-browser-react": "^2.3.0",
     "vitest-browser-svelte": "^3.1.0",
     "vitest-browser-vue": "^3.1.0",
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   },
   "msw": {
     "workerDirectory": [
