@@ -100,7 +100,7 @@
     "@vitest/browser-playwright": "^5.0.0",
     "@vitest/coverage-v8": "^5.1.2",
     "msw": "^3.0.13",
-    "oxlint": "^1.98.0",
+    "oxlint": "^1.99.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.2.8",
